@@ -1,7 +1,7 @@
 # GuicedEE Consul
 
 [![Build](https://github.com/GuicedEE/GuicedConsul/actions/workflows/build.yml/badge.svg)](https://github.com/GuicedEE/GuicedConsul/actions/workflows/build.yml)
-[![Maven Central](https://img.shields.io/maven-central/v/com.guicedee/consul)](https://github.com/GuicedEE/GuicedConsul)
+[![Maven Central](https://img.shields.io/maven-central/v/guiced.net/consul)](https://github.com/GuicedEE/GuicedConsul)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue)](https://www.apache.org/licenses/LICENSE-2.0)
 
 ![Java 25+](https://img.shields.io/badge/Java-25%2B-green)
@@ -16,7 +16,7 @@ Built on [Vert.x 5](https://vertx.io/) · [Vert.x Consul Client](https://vertx.i
 
 ```xml
 <dependency>
-  <groupId>com.guicedee</groupId>
+  <groupId>guiced.net</groupId>
   <artifactId>consul</artifactId>
 </dependency>
 ```
@@ -25,7 +25,7 @@ Built on [Vert.x 5](https://vertx.io/) · [Vert.x Consul Client](https://vertx.i
 <summary>Gradle (Kotlin DSL)</summary>
 
 ```kotlin
-implementation("com.guicedee:consul:2.4.1")
+implementation("guiced.net:consul:2.6.0")
 ```
 </details>
 
@@ -119,7 +119,7 @@ When `registerService = true`, the module automatically:
 
 ## 🔍 Service Discovery
 
-Combine with `com.guicedee:consul-service-resolver` to resolve services via Consul:
+Combine with `guiced.net:consul-service-resolver` to resolve services via Consul:
 
 ```java
 @ServiceResolverOptions(value = "my-service", type = "consul")
