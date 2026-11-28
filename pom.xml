@@ -16,6 +16,12 @@
     <name>Guiced Consul</name>
     <description>Integrates Vert.x Consul Client for service registration, health checks, and KV access</description>
 
+    <scm>
+        <url>https://github.com/GuicedEE/Consul</url>
+        <connection>scm:git:https://github.com/GuicedEE/Consul.git</connection>
+        <developerConnection>scm:git:https://github.com/GuicedEE/Consul.git</developerConnection>
+    </scm>
+
     <properties>
         <project.scm.nameUrl>/GuicedEE/Consul</project.scm.nameUrl>
         <ignore.moditect>true</ignore.moditect>
