@@ -34,14 +34,12 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @Tag("integration")
-class ConsulIntegrationTest
-{
+class ConsulIntegrationTest {
     private static GenericContainer<?> consulContainer;
     private ConsulClient client;
 
     @BeforeAll
-    void startConsul()
-    {
+    void startConsul() {
         assumeTrue(isDockerAvailable(), "Docker is not available — skipping integration test");
 
         consulContainer = new GenericContainer<>(DockerImageName.parse("hashicorp/consul:1.20"))
@@ -61,13 +59,11 @@ class ConsulIntegrationTest
         System.setProperty("CONSUL_TEST_CONSUL_PORT", String.valueOf(mappedPort));
 
         // Create a direct client for test verification
-        ConsulClientOptions options = new ConsulClientOptions()
-                .setHost(mappedHost)
-                .setPort(mappedPort);
+        ConsulClientOptions options =
+                new ConsulClientOptions().setHost(mappedHost).setPort(mappedPort);
 
         Vertx vertx = VertXPreStartup.getVertx();
-        if (vertx == null)
-        {
+        if (vertx == null) {
             IGuiceContext.registerModule("com.guicedee.consul.test");
             IGuiceContext.instance().inject();
             vertx = VertXPreStartup.getVertx();
@@ -76,8 +72,7 @@ class ConsulIntegrationTest
     }
 
     @AfterAll
-    void stopConsul()
-    {
+    void stopConsul() {
         if (client != null) client.close();
         if (consulContainer != null) consulContainer.stop();
         System.clearProperty("CONSUL_TEST_CONSUL_HOST");
@@ -87,12 +82,9 @@ class ConsulIntegrationTest
     @Test
     @Order(1)
     @DisplayName("Consul container is running and responsive")
-    void testConsulRunning() throws Exception
-    {
+    void testConsulRunning() throws Exception {
         CompletableFuture<String> future = new CompletableFuture<>();
-        client.leaderStatus()
-                .onSuccess(future::complete)
-                .onFailure(future::completeExceptionally);
+        client.leaderStatus().onSuccess(future::complete).onFailure(future::completeExceptionally);
 
         String leader = future.get(5, TimeUnit.SECONDS);
         assertNotNull(leader);
@@ -103,16 +95,13 @@ class ConsulIntegrationTest
     @Test
     @Order(2)
     @DisplayName("Register a service with Consul")
-    void testServiceRegistration() throws Exception
-    {
+    void testServiceRegistration() throws Exception {
         ServiceOptions serviceOpts = new ServiceOptions()
                 .setName("test-api")
                 .setId("test-api-1")
                 .setAddress("10.0.0.1")
                 .setPort(8080)
-                .setCheckOptions(new CheckOptions()
-                        .setTtl("30s")
-                        .setDeregisterAfter("1m"));
+                .setCheckOptions(new CheckOptions().setTtl("30s").setDeregisterAfter("1m"));
 
         CompletableFuture<Void> future = new CompletableFuture<>();
         client.registerService(serviceOpts)
@@ -126,26 +115,23 @@ class ConsulIntegrationTest
     @Test
     @Order(3)
     @DisplayName("Query registered service from Consul catalog")
-    void testServiceQuery() throws Exception
-    {
+    void testServiceQuery() throws Exception {
         CompletableFuture<ServiceList> future = new CompletableFuture<>();
-        client.catalogServiceNodes("test-api")
-                .onSuccess(future::complete)
-                .onFailure(future::completeExceptionally);
+        client.catalogServiceNodes("test-api").onSuccess(future::complete).onFailure(future::completeExceptionally);
 
         ServiceList services = future.get(5, TimeUnit.SECONDS);
         assertNotNull(services);
         assertFalse(services.getList().isEmpty(), "Should find at least one instance of test-api");
         assertEquals("10.0.0.1", services.getList().get(0).getAddress());
         assertEquals(8080, services.getList().get(0).getPort());
-        System.out.println("✅ Service 'test-api' found in catalog: " + services.getList().size() + " instance(s)");
+        System.out.println(
+                "✅ Service 'test-api' found in catalog: " + services.getList().size() + " instance(s)");
     }
 
     @Test
     @Order(4)
     @DisplayName("Health check query for service")
-    void testHealthQuery() throws Exception
-    {
+    void testHealthQuery() throws Exception {
         // Pass TTL check so service is healthy
         CompletableFuture<Void> passCheck = new CompletableFuture<>();
         client.passCheck("service:test-api-1")
@@ -162,14 +148,14 @@ class ConsulIntegrationTest
         ServiceEntryList entries = future.get(5, TimeUnit.SECONDS);
         assertNotNull(entries);
         assertFalse(entries.getList().isEmpty(), "Should have healthy instances after passing TTL check");
-        System.out.println("✅ Healthy instances of 'test-api': " + entries.getList().size());
+        System.out.println(
+                "✅ Healthy instances of 'test-api': " + entries.getList().size());
     }
 
     @Test
     @Order(5)
     @DisplayName("KV store write and read")
-    void testKvStore() throws Exception
-    {
+    void testKvStore() throws Exception {
         // Write
         CompletableFuture<Void> writeFuture = new CompletableFuture<>();
         client.putValue("config/myapp/db-host", "postgres.internal")
@@ -192,8 +178,7 @@ class ConsulIntegrationTest
     @Test
     @Order(6)
     @DisplayName("Deregister service from Consul")
-    void testServiceDeregistration() throws Exception
-    {
+    void testServiceDeregistration() throws Exception {
         CompletableFuture<Void> future = new CompletableFuture<>();
         client.deregisterService("test-api-1")
                 .onSuccess(v -> future.complete(null))
@@ -214,11 +199,9 @@ class ConsulIntegrationTest
     @Test
     @Order(7)
     @DisplayName("Multiple services can be registered and queried")
-    void testMultipleServices() throws Exception
-    {
+    void testMultipleServices() throws Exception {
         // Register two instances
-        for (int i = 1; i <= 2; i++)
-        {
+        for (int i = 1; i <= 2; i++) {
             ServiceOptions opts = new ServiceOptions()
                     .setName("web-frontend")
                     .setId("web-frontend-" + i)
@@ -226,25 +209,20 @@ class ConsulIntegrationTest
                     .setPort(3000 + i);
 
             CompletableFuture<Void> f = new CompletableFuture<>();
-            client.registerService(opts)
-                    .onSuccess(v -> f.complete(null))
-                    .onFailure(f::completeExceptionally);
+            client.registerService(opts).onSuccess(v -> f.complete(null)).onFailure(f::completeExceptionally);
             f.get(5, TimeUnit.SECONDS);
         }
 
         // Query
         CompletableFuture<ServiceList> future = new CompletableFuture<>();
-        client.catalogServiceNodes("web-frontend")
-                .onSuccess(future::complete)
-                .onFailure(future::completeExceptionally);
+        client.catalogServiceNodes("web-frontend").onSuccess(future::complete).onFailure(future::completeExceptionally);
 
         ServiceList services = future.get(5, TimeUnit.SECONDS);
         assertEquals(2, services.getList().size(), "Should find 2 instances");
         System.out.println("✅ Multiple services: " + services.getList().size() + " instances of 'web-frontend'");
 
         // Cleanup
-        for (int i = 1; i <= 2; i++)
-        {
+        for (int i = 1; i <= 2; i++) {
             CompletableFuture<Void> f = new CompletableFuture<>();
             client.deregisterService("web-frontend-" + i)
                     .onSuccess(v -> f.complete(null))
@@ -256,21 +234,14 @@ class ConsulIntegrationTest
     /**
      * Check if Docker is available by attempting to connect.
      */
-    private static boolean isDockerAvailable()
-    {
-        try
-        {
+    private static boolean isDockerAvailable() {
+        try {
             ProcessBuilder pb = new ProcessBuilder("docker", "info");
             pb.redirectErrorStream(true);
             Process p = pb.start();
             return p.waitFor(10, TimeUnit.SECONDS) && p.exitValue() == 0;
-        }
-        catch (Exception e)
-        {
+        } catch (Exception e) {
             return false;
         }
     }
 }
-
-
-

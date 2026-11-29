@@ -6,7 +6,6 @@ import com.guicedee.consul.ConsulPostStartup;
 import com.guicedee.consul.ConsulPreStartup;
 
 module com.guicedee.consul {
-
     exports com.guicedee.consul;
 
     requires transitive com.guicedee.vertx;
@@ -16,10 +15,14 @@ module com.guicedee.consul {
     requires io.github.classgraph;
     requires static lombok;
 
-    provides IGuicePreStartup with ConsulPreStartup;
-    provides IGuicePostStartup with ConsulPostStartup;
-    provides IGuiceModule with ConsulModule;
+    provides IGuicePreStartup with
+            ConsulPreStartup;
+    provides IGuicePostStartup with
+            ConsulPostStartup;
+    provides IGuiceModule with
+            ConsulModule;
 
-    opens com.guicedee.consul to com.google.guice, io.github.classgraph;
+    opens com.guicedee.consul to
+            com.google.guice,
+            io.github.classgraph;
 }
-

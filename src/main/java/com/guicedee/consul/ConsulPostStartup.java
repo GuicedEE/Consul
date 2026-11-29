@@ -14,20 +14,16 @@ import java.util.List;
  * based on discovered {@link ConsulOptions} configurations.
  */
 @Log4j2
-public class ConsulPostStartup implements IGuicePostStartup<ConsulPostStartup>
-{
+public class ConsulPostStartup implements IGuicePostStartup<ConsulPostStartup> {
     @Override
-    public List<Uni<Boolean>> postLoad()
-    {
+    public List<Uni<Boolean>> postLoad() {
         return List.of(Uni.createFrom().item(() -> {
             var options = ConsulPreStartup.getNamedConsulOptions();
-            for (var entry : options.entrySet())
-            {
+            for (var entry : options.entrySet()) {
                 String name = entry.getKey();
                 ConsulOptions opts = entry.getValue();
 
-                if (opts.registerService() && !opts.serviceName().isEmpty())
-                {
+                if (opts.registerService() && !opts.serviceName().isEmpty()) {
                     registerService(name, opts);
                 }
             }
@@ -35,8 +31,7 @@ public class ConsulPostStartup implements IGuicePostStartup<ConsulPostStartup>
         }));
     }
 
-    private void registerService(String name, ConsulOptions opts)
-    {
+    private void registerService(String name, ConsulOptions opts) {
         log.info("🚀 Registering service '{}' with Consul (name='{}')", opts.serviceName(), name);
 
         ConsulClientOptions clientOptions = new ConsulClientOptions()
@@ -48,24 +43,20 @@ public class ConsulPostStartup implements IGuicePostStartup<ConsulPostStartup>
 
         ConsulClient client = ConsulClient.create(VertXPreStartup.getVertx(), clientOptions);
 
-        ServiceOptions serviceOptions = new ServiceOptions()
-                .setName(opts.serviceName())
-                .setPort(opts.servicePort());
+        ServiceOptions serviceOptions =
+                new ServiceOptions().setName(opts.serviceName()).setPort(opts.servicePort());
 
-        if (!opts.serviceId().isEmpty())
-        {
+        if (!opts.serviceId().isEmpty()) {
             serviceOptions.setId(opts.serviceId());
         }
-        if (!opts.serviceAddress().isEmpty())
-        {
+        if (!opts.serviceAddress().isEmpty()) {
             serviceOptions.setAddress(opts.serviceAddress());
         }
 
         // Register health check
-        if (!opts.healthPath().isEmpty() && opts.servicePort() > 0)
-        {
-            String checkUrl = "http://" + (opts.serviceAddress().isEmpty() ? "localhost" : opts.serviceAddress())
-                    + ":" + opts.servicePort() + opts.healthPath();
+        if (!opts.healthPath().isEmpty() && opts.servicePort() > 0) {
+            String checkUrl = "http://" + (opts.serviceAddress().isEmpty() ? "localhost" : opts.serviceAddress()) + ":"
+                    + opts.servicePort() + opts.healthPath();
             CheckOptions check = new CheckOptions()
                     .setHttp(checkUrl)
                     .setInterval(opts.healthInterval())
@@ -75,8 +66,8 @@ public class ConsulPostStartup implements IGuicePostStartup<ConsulPostStartup>
 
         client.registerService(serviceOptions)
                 .onSuccess(v -> log.info("✅ Service '{}' registered with Consul", opts.serviceName()))
-                .onFailure(err -> log.warn("⚠️ Failed to register service '{}' with Consul: {}",
-                        opts.serviceName(), err.getMessage()));
+                .onFailure(err -> log.warn(
+                        "⚠️ Failed to register service '{}' with Consul: {}", opts.serviceName(), err.getMessage()));
 
         // Register shutdown hook to deregister
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
@@ -88,9 +79,7 @@ public class ConsulPostStartup implements IGuicePostStartup<ConsulPostStartup>
     }
 
     @Override
-    public Integer sortOrder()
-    {
+    public Integer sortOrder() {
         return Integer.MIN_VALUE + 700;
     }
 }
-

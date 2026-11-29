@@ -5,9 +5,5 @@ open module com.guicedee.consul.test {
     requires io.vertx.core;
     requires io.vertx.consul.client;
     requires org.testcontainers;
-
     requires org.junit.jupiter;
 }
-
-
-

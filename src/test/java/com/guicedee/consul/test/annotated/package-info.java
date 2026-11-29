@@ -12,9 +12,7 @@
         servicePort = 9090,
         healthPath = "/health/live",
         healthInterval = "15s",
-        deregisterAfter = "2m"
-)
+        deregisterAfter = "2m")
 package com.guicedee.consul.test.annotated;
 
 import com.guicedee.consul.ConsulOptions;
-

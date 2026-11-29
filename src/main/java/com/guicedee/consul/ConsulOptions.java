@@ -14,8 +14,7 @@ import java.lang.annotation.Target;
  */
 @Retention(RetentionPolicy.RUNTIME)
 @Target({ElementType.PACKAGE, ElementType.TYPE})
-public @interface ConsulOptions
-{
+public @interface ConsulOptions {
     /**
      * @return Logical name for this Consul configuration (used in env var lookups and @Named bindings).
      */
@@ -91,4 +90,3 @@ public @interface ConsulOptions
      */
     String deregisterAfter() default "1m";
 }
-
