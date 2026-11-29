@@ -56,7 +56,7 @@ class ConsulIntegrationTest
         Integer mappedPort = consulContainer.getMappedPort(8500);
         String mappedHost = consulContainer.getHost();
 
-        // Set system properties so the GuicedEE Consul module can connect
+        // Set system properties so the Guiced Consul module can connect
         System.setProperty("CONSUL_TEST_CONSUL_HOST", mappedHost);
         System.setProperty("CONSUL_TEST_CONSUL_PORT", String.valueOf(mappedPort));
 

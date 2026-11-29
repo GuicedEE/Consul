@@ -2,8 +2,8 @@ package com.guicedee.consul;
 
 import com.guicedee.client.utils.ClassLoading;
 
-import com.guicedee.client.IGuiceContext;
 import com.guicedee.client.services.lifecycle.IGuicePreStartup;
+import com.guicedee.client.utils.Discovery;
 import com.guicedee.vertx.spi.VertXPreStartup;
 import io.github.classgraph.ClassInfo;
 import io.github.classgraph.PackageInfo;
@@ -34,12 +34,30 @@ public class ConsulPreStartup implements IGuicePreStartup<ConsulPreStartup>
     public List<Future<Boolean>> onStartup()
     {
         return List.of(VertXPreStartup.getVertx().executeBlocking(() -> {
-            ScanResult scanResult = IGuiceContext.instance().getScanResult();
-            scanPackageAnnotations(scanResult);
-            scanClassAnnotations(scanResult);
+            ScanResult scanResult = Discovery.scanResult();
+            if (scanResult == null)
+            {
+                for (var pkg : Discovery.registeredPackages())
+                    registerOptions(pkg.getName(), pkg.getDeclaredAnnotation(ConsulOptions.class));
+                for (var type : Discovery.registeredClasses())
+                    registerOptions(type.getPackageName(), type.getDeclaredAnnotation(ConsulOptions.class));
+            }
+            else
+            {
+                scanPackageAnnotations(scanResult);
+                scanClassAnnotations(scanResult);
+            }
             log.info("🔍 Discovered {} Consul configuration(s)", namedConsulOptions.size());
             return true;
         }));
+    }
+
+    private static void registerOptions(String packageName, ConsulOptions options)
+    {
+        if (options == null) return;
+        ConsulOptions wrapped = wrapOptions(options);
+        packageConsulOptions.put(packageName, wrapped);
+        namedConsulOptions.put(wrapped.value(), wrapped);
     }
 
     private void scanPackageAnnotations(ScanResult scanResult)
@@ -56,14 +74,7 @@ public class ConsulPreStartup implements IGuicePreStartup<ConsulPreStartup>
                     snapshot.put(pv.getName(), pv.getValue());
                 }
                 ConsulOptions syntheticAnnotation = buildFromSnapshot(snapshot);
-                ConsulOptions wrapped = wrapOptions(syntheticAnnotation);
-                packageConsulOptions.put(packageInfo.getName(), wrapped);
-                namedConsulOptions.put(wrapped.value(), wrapped);
-                log.debug("📋 Found @ConsulOptions on package '{}' (name='{}')",
-                        packageInfo.getName(), wrapped.value());
-                namedConsulOptions.put(wrapped.value(), wrapped);
-                log.debug("📋 Found @ConsulOptions on package '{}' (name='{}')",
-                        packageInfo.getName(), wrapped.value());
+                registerOptions(packageInfo.getName(), syntheticAnnotation);
             }
         }
     }
@@ -126,14 +137,7 @@ public class ConsulPreStartup implements IGuicePreStartup<ConsulPreStartup>
             {
                 Class<?> clazz = ClassLoading.loadClass(classInfo);
                 ConsulOptions annotation = clazz.getAnnotation(ConsulOptions.class);
-                if (annotation != null)
-                {
-                    ConsulOptions wrapped = wrapOptions(annotation);
-                    packageConsulOptions.put(classInfo.getPackageName(), wrapped);
-                    namedConsulOptions.put(wrapped.value(), wrapped);
-                    log.debug("📋 Found @ConsulOptions on class '{}' (name='{}')",
-                            classInfo.getName(), wrapped.value());
-                }
+                registerOptions(classInfo.getPackageName(), annotation);
             }
             catch (Exception e)
             {
