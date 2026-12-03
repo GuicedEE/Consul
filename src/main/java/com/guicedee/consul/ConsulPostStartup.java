@@ -1,20 +1,28 @@
 package com.guicedee.consul;
 
 import com.guicedee.client.services.lifecycle.IGuicePostStartup;
+import com.guicedee.client.services.lifecycle.IGuicePreDestroy;
 import com.guicedee.vertx.spi.VertXPreStartup;
 import io.smallrye.mutiny.Uni;
+import io.vertx.core.Future;
 import io.vertx.ext.consul.*;
 import lombok.extern.log4j.Log4j2;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Post-startup hook that registers services with Consul and attaches health checks
  * based on discovered {@link ConsulOptions} configurations.
  */
 @Log4j2
-public class ConsulPostStartup implements IGuicePostStartup<ConsulPostStartup> {
+public class ConsulPostStartup implements IGuicePostStartup<ConsulPostStartup>, IGuicePreDestroy<ConsulPostStartup> {
+    private static final ConcurrentLinkedQueue<Registration> REGISTRATIONS = new ConcurrentLinkedQueue<>();
+
+    private record Registration(ConsulClient client, String serviceId, Future<Void> result) {}
+
     @Override
     public List<Uni<Boolean>> postLoad() {
         return List.of(Uni.createFrom().item(() -> {
@@ -64,18 +72,38 @@ public class ConsulPostStartup implements IGuicePostStartup<ConsulPostStartup> {
             serviceOptions.setCheckOptions(check);
         }
 
-        client.registerService(serviceOptions)
+        String serviceId = opts.serviceId().isEmpty() ? opts.serviceName() : opts.serviceId();
+        Future<Void> result = client.registerService(serviceOptions)
                 .onSuccess(v -> log.info("✅ Service '{}' registered with Consul", opts.serviceName()))
                 .onFailure(err -> log.warn(
                         "⚠️ Failed to register service '{}' with Consul: {}", opts.serviceName(), err.getMessage()));
+        REGISTRATIONS.add(new Registration(client, serviceId, result));
+    }
 
-        // Register shutdown hook to deregister
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-            String serviceId = opts.serviceId().isEmpty() ? opts.serviceName() : opts.serviceId();
-            client.deregisterService(serviceId)
-                    .onSuccess(v -> log.info("👋 Service '{}' deregistered from Consul", serviceId))
-                    .onFailure(err -> log.debug("Failed to deregister: {}", err.getMessage()));
-        }));
+    @Override
+    public void onDestroy() {
+        List<Registration> registrations = new ArrayList<>();
+        for (Registration registration; (registration = REGISTRATIONS.poll()) != null; ) {
+            registrations.add(registration);
+        }
+        try {
+            List<Future<Void>> deregistrations = registrations.stream()
+                    .map(registration -> registration.result()
+                            .compose(ignored -> registration.client().deregisterService(registration.serviceId()))
+                            .onSuccess(ignored -> log.info("Service '{}' deregistered from Consul",
+                                    registration.serviceId()))
+                            .onFailure(error -> log.debug("Consul cleanup for '{}': {}",
+                                    registration.serviceId(), error.getMessage())))
+                    .toList();
+            Future.join(deregistrations).toCompletionStage().toCompletableFuture().get(10, TimeUnit.SECONDS);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            log.warn("Consul deregistration interrupted");
+        } catch (Exception error) {
+            log.warn("Consul deregistration did not complete successfully", error);
+        } finally {
+            registrations.forEach(registration -> registration.client().close());
+        }
     }
 
     @Override
