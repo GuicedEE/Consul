@@ -102,7 +102,12 @@ public class ConsulPostStartup implements IGuicePostStartup<ConsulPostStartup>, 
         } catch (Exception error) {
             log.warn("Consul deregistration did not complete successfully", error);
         } finally {
-            registrations.forEach(registration -> registration.client().close());
+            try {
+                registrations.forEach(registration -> registration.client().close());
+            } finally {
+                ConsulPreStartup.getNamedConsulOptions().clear();
+                ConsulPreStartup.getPackageConsulOptions().clear();
+            }
         }
     }
 

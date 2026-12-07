@@ -6,4 +6,7 @@ open module com.guicedee.consul.test {
     requires io.vertx.consul.client;
     requires org.testcontainers;
     requires org.junit.jupiter;
+
+    provides com.guicedee.client.services.IGuiceDiscovery with
+            com.guicedee.consul.test.ConsulResetTest.DiscoveryFixture;
 }
