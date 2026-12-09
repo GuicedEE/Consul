@@ -22,11 +22,14 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 @Tag("integration")
 public class ConsulResetTest {
     @Test
     void deregistersOwnedAdvertisementsAcrossRestartAndPreservesExternalService() throws Exception {
+        assumeTrue(isDockerAvailable(),
+                "Docker is not available; ConsulStubResetTest covers the loopback-stub subset");
         var image = DockerImageName.parse("hashicorp/consul:1.21@sha256:6126c30072690cb3173a450ff5bde120c3a01e11c9dccab83b1b2314d4c828bd");
         try (var agent = new GenericContainer<>(image)
                 .withExposedPorts(8500)
@@ -73,6 +76,15 @@ public class ConsulResetTest {
                     await(externalVertx.close());
                 }
             }
+        }
+    }
+
+    private static boolean isDockerAvailable() {
+        try {
+            Process process = new ProcessBuilder("docker", "info").redirectErrorStream(true).start();
+            return process.waitFor(10, TimeUnit.SECONDS) && process.exitValue() == 0;
+        } catch (Exception e) {
+            return false;
         }
     }
 

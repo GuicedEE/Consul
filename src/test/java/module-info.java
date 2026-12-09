@@ -8,5 +8,6 @@ open module com.guicedee.consul.test {
     requires org.junit.jupiter;
 
     provides com.guicedee.client.services.IGuiceDiscovery with
-            com.guicedee.consul.test.ConsulResetTest.DiscoveryFixture;
+            com.guicedee.consul.test.ConsulResetTest.DiscoveryFixture,
+            com.guicedee.consul.test.ConsulStubResetTest.StubDiscoveryFixture;
 }
