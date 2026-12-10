@@ -37,6 +37,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 class ConsulIntegrationTest {
     private static GenericContainer<?> consulContainer;
     private ConsulClient client;
+    private Vertx vertx;
 
     @BeforeAll
     void startConsul() {
@@ -47,6 +48,7 @@ class ConsulIntegrationTest {
                 .withCommand("agent", "-dev", "-client=0.0.0.0")
                 .waitingFor(Wait.forHttp("/v1/status/leader")
                         .forStatusCode(200)
+                        .forResponsePredicate(leader -> leader.length() > 2) // an empty "" means no leader elected yet
                         .withStartupTimeout(Duration.ofSeconds(30)));
 
         consulContainer.start();
@@ -62,18 +64,15 @@ class ConsulIntegrationTest {
         ConsulClientOptions options =
                 new ConsulClientOptions().setHost(mappedHost).setPort(mappedPort);
 
-        Vertx vertx = VertXPreStartup.getVertx();
-        if (vertx == null) {
-            IGuiceContext.registerModule("com.guicedee.consul.test");
-            IGuiceContext.instance().inject();
-            vertx = VertXPreStartup.getVertx();
-        }
+        // An own Vert.x: the shared one may belong to an earlier, already destroyed Guice context.
+        vertx = Vertx.vertx();
         client = ConsulClient.create(vertx, options);
     }
 
     @AfterAll
     void stopConsul() {
         if (client != null) client.close();
+        if (vertx != null) vertx.close().toCompletionStage().toCompletableFuture().orTimeout(10, TimeUnit.SECONDS).join();
         if (consulContainer != null) consulContainer.stop();
         System.clearProperty("CONSUL_TEST_CONSUL_HOST");
         System.clearProperty("CONSUL_TEST_CONSUL_PORT");

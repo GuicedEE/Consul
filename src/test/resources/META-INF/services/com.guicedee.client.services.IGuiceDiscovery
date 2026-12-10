@@ -1,1 +1,3 @@
 com.guicedee.consul.test.ConsulResetTest$DiscoveryFixture
+
+com.guicedee.consul.test.ConsulAgentResetTest$DiscoveryFixture

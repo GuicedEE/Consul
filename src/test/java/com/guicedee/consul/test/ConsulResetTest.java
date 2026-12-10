@@ -34,7 +34,7 @@ public class ConsulResetTest {
         try (var agent = new GenericContainer<>(image)
                 .withExposedPorts(8500)
                 .withCommand("agent", "-dev", "-client=0.0.0.0")
-                .waitingFor(Wait.forHttp("/v1/status/leader").withStartupTimeout(Duration.ofSeconds(30)))) {
+                .waitingFor(Wait.forHttp("/v1/status/leader").forResponsePredicate(leader -> leader.length() > 2).withStartupTimeout(Duration.ofSeconds(30)))) {
             agent.start();
             var externalVertx = Vertx.vertx();
             var observer = ConsulClient.create(externalVertx,
