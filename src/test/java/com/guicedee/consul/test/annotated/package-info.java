@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 @ConsulOptions(
         value = "test-consul",
         host = "127.0.0.1",
